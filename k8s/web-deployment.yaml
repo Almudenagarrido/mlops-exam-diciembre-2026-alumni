@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlops-exam-web-deployment
+  labels:
+    app: mlops-exam-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlops-exam-web
+  template:
+    metadata:
+      labels:
+        app: mlops-exam-web
+    spec:
+      containers:
+      - name: mlops-exam-web
+        image: [placeholder]
+        ports:
+        - containerPort: [placeholder]
+        env:
+        - name: API_URL
+          value: http://mlops-api-service:5500/[placeholder]

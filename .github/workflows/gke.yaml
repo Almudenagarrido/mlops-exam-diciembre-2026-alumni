@@ -1,0 +1,108 @@
+name: MLOps GKE
+on: [push]
+
+jobs:
+  deploy-to-gke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - id: 'auth'
+        name: Authenticate to Google Cloud
+        uses: 'google-github-actions/auth@v3'
+        with:
+          credentials_json: [placeholder]
+      - name: Set up gcloud CLI and kubectl
+        uses: 'google-github-actions/setup-gcloud@v3'
+        with:
+          version: 'latest'
+          install_components: 'gke-gcloud-auth-plugin'
+
+      - name: Get GKE credentials
+        env:
+          CLOUDSDK_CONTAINER_USE_APPLICATION_DEFAULT_CREDENTIALS: true
+        run: gcloud container clusters get-credentials [placeholder] --zone [placeholder] --project [placeholder]}
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r src/requirements.txt
+
+      - name: Configure Docker to use GCR
+        run: gcloud auth configure-docker
+      # ----------------------------------------------------------------------
+      # 1. API: CONSTRUCCIÓN, ESCANEO Y PUSH
+      # ----------------------------------------------------------------------
+      - name: Build API Docker Image
+        id: build_api
+        run: |
+          IMAGE_NAME="[placeholder]"
+          docker build -t [placeholder] -f Docker/Dockerfile src
+          echo "IMAGE_API=$IMAGE_NAME" >> $GITHUB_ENV
+        
+      - name: Trivy Scan for API Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.IMAGE_API }}
+          ignore-unfixed: true
+          exit-code: '1'
+          severity: [placeholder]
+          format: 'template'
+          template: |
+            {{- range . -}}
+              {{- if .Vulnerabilities }}
+              === Target: {{ .Target }} ({{ .Type }}) ===
+              {{- range .Vulnerabilities }}
+                - [{{ .Severity }}] {{ .VulnerabilityID }} | Pkg: {{ .PkgName }} ({{ .InstalledVersion }} -> {{ .FixedVersion }})
+                  Ruta: {{ .PkgPath }}
+              {{- end }}
+              {{- end }}
+            {{- end }}
+          
+      - name: Push API Docker Image
+        run: docker push [placeholder]
+        
+      # ----------------------------------------------------------------------
+      # 2. WEB: CONSTRUCCIÓN, ESCANEO Y PUSH
+      # ----------------------------------------------------------------------
+      - name: Build Web Docker Image
+        id: build_web
+        run: |
+          IMAGE_NAME=[placeholder]
+          docker build -t $IMAGE_NAME -f Docker/Dockerfile.web src
+          echo "IMAGE_WEB=$IMAGE_NAME" >> $GITHUB_ENV
+          
+      - name: Trivy Scan for Web Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.IMAGE_WEB }}
+          ignore-unfixed: true
+          exit-code: '1'
+          severity: [placeholder]
+          format: 'template'
+          template: |
+            {{- range . -}}
+              {{- if .Vulnerabilities }}
+              === Target: {{ .Target }} ({{ .Type }}) ===
+              {{- range .Vulnerabilities }}
+                - [{{ .Severity }}] {{ .VulnerabilityID }} | Pkg: {{ .PkgName }} ({{ .InstalledVersion }} -> {{ .FixedVersion }})
+                  Ruta: {{ .PkgPath }}
+              {{- end }}
+              {{- end }}
+            {{- end }}
+
+      - name: Push Web Docker Image
+        run: docker push [placeholder]
+      
+      - name: Deploy to GKE
+        run: |
+          kubectl apply -f k8s/[placeholder]
+          kubectl apply -f k8s/[placeholder]
+          kubectl apply -f k8s/[placeholder]
+          kubectl apply -f k8s/[placeholder]
+          kubectl rollout restart deployment/mlops-exam-api-deployment
+          kubectl rollout restart deployment/mlops-exam-web-deployment
