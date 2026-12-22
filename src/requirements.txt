@@ -7,5 +7,6 @@ Flask
 streamlit
 pyarrow==14.0.1
 gunicorn==23.0.0
-setuptools==78.1.1
+setuptools==84.2.1
+wheel==0.48.0
 prometheus_client
