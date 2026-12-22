@@ -6,6 +6,6 @@ seaborn
 Flask
 streamlit
 pyarrow==14.0.1
-gunicorn==22.0.0
-setuptools
+gunicorn==23.0.0
+setuptools==78.1.1
 prometheus_client
